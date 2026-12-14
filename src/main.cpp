@@ -32,11 +32,9 @@ class $modify(ZoomMouseDispatcher, cocos2d::CCMouseDispatcher) {
 
         if (playLayer && pauseLayer) {
             float currentScale = playLayer->getScale();
-            // Плавный процентный шаг, чтобы на большом увеличении зум не замедлялся
             float factor = (y < 0) ? 1.15f : (1.0f / 1.15f);
             float newScale = std::max(1.0f, currentScale * factor);
 
-            // Если почти докрутили до исходного размера — примагничиваем к 1.0
             if (newScale <= 1.02f) {
                 newScale = 1.0f;
                 playLayer->setPosition({0.f, 0.f});
@@ -57,7 +55,6 @@ class $modify(DragTouchDispatcher, cocos2d::CCTouchDispatcher) {
         auto playLayer = PlayLayer::get();
         auto pauseLayer = getPauseLayer();
 
-        // Двигаем камеру только когда включён зум (меню скрыто)
         if (playLayer && pauseLayer && playLayer->getScale() > 1.0f && touches && touches->count() > 0) {
             auto touch = static_cast<CCTouch*>(touches->anyObject());
             if (touch) {
@@ -73,14 +70,14 @@ class $modify(DragTouchDispatcher, cocos2d::CCTouchDispatcher) {
                     s_isDragging = false;
                 }
             }
-            return; // Блокируем случайные нажатия по скрытым кнопкам паузы во время перетаскивания
+            return;
         }
         CCTouchDispatcher::touches(touches, event, index);
     }
 };
 
 class $modify(ZoomKeyboardDispatcher, cocos2d::CCKeyboardDispatcher) {
-    bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool repeat) {
+    bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool repeat, double timestamp) {
         if (down && !repeat && key == KEY_Space) {
             auto playLayer = PlayLayer::get();
             auto pauseLayer = getPauseLayer();
@@ -91,7 +88,7 @@ class $modify(ZoomKeyboardDispatcher, cocos2d::CCKeyboardDispatcher) {
                 return true;
             }
         }
-        return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, repeat);
+        return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, repeat, timestamp);
     }
 };
 
