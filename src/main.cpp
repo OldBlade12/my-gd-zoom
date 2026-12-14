@@ -17,6 +17,33 @@ PauseLayer* getPauseLayer() {
     return nullptr;
 }
 
+// Жестко удерживаем камеру внутри видимых границ окна, чтобы не появлялись черные поля
+void clampCameraPosition(PlayLayer* playLayer) {
+    if (!playLayer) return;
+
+    float scale = playLayer->getScale();
+    if (scale <= 1.0f) {
+        playLayer->setPosition({0.f, 0.f});
+        return;
+    }
+
+    CCSize winSize = CCDirector::sharedDirector()->getWinSize();
+    CCPoint anchor = playLayer->getAnchorPoint();
+
+    // Учитываем стандартный anchorPoint слоя в Cocos2d (обычно {0.5, 0.5})
+    float minX = winSize.width * (1.0f - anchor.x * (1.0f - scale)) - winSize.width * scale;
+    float maxX = winSize.width * anchor.x * (scale - 1.0f);
+
+    float minY = winSize.height * (1.0f - anchor.y * (1.0f - scale)) - winSize.height * scale;
+    float maxY = winSize.height * anchor.y * (scale - 1.0f);
+
+    CCPoint pos = playLayer->getPosition();
+    pos.x = std::clamp(pos.x, minX, maxX);
+    pos.y = std::clamp(pos.y, minY, maxY);
+
+    playLayer->setPosition(pos);
+}
+
 void resetCamera(PlayLayer* playLayer) {
     if (playLayer) {
         playLayer->setScale(1.0f);
@@ -41,17 +68,17 @@ class $modify(ZoomMouseDispatcher, cocos2d::CCMouseDispatcher) {
                 playLayer->setPosition({0.f, 0.f});
                 pauseLayer->setVisible(true);
             } else {
-                // Получаем текущую позицию курсора в координатах окна Cocos2d
                 CCPoint mousePos = getMousePos();
-                // Переводим позицию курсора в локальные координаты слоя до изменения масштаба
                 CCPoint localPoint = playLayer->convertToNodeSpace(mousePos);
 
                 playLayer->setScale(newScale);
 
-                // Вычисляем, куда сместилась эта точка после масштабирования, и компенсируем сдвиг
                 CCPoint newWorldPoint = playLayer->convertToWorldSpace(localPoint);
                 CCPoint diff = mousePos - newWorldPoint;
                 playLayer->setPosition(playLayer->getPosition() + diff);
+
+                // Не даем вытащить черные края при раззуме в другом углу экрана
+                clampCameraPosition(playLayer);
 
                 pauseLayer->setVisible(false);
             }
@@ -77,6 +104,8 @@ class $modify(DragTouchDispatcher, cocos2d::CCTouchDispatcher) {
                 } else if (index == CCTOUCHMOVED && s_isDragging) {
                     CCPoint delta = pos - s_lastTouchPos;
                     playLayer->setPosition(playLayer->getPosition() + delta);
+                    // Не даем перетащить уровень за черные границы окна
+                    clampCameraPosition(playLayer);
                     s_lastTouchPos = pos;
                 } else if (index == CCTOUCHENDED || index == CCTOUCHCANCELLED) {
                     s_isDragging = false;
