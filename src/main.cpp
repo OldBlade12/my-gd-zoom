@@ -32,18 +32,30 @@ class $modify(ZoomMouseDispatcher, cocos2d::CCMouseDispatcher) {
 
         if (playLayer && pauseLayer) {
             float currentScale = playLayer->getScale();
-            float factor = (y < 0) ? 1.15f : (1.0f / 1.15f);
+            float factor = (y < 0) ? 1.2f : (1.0f / 1.2f);
             float newScale = std::max(1.0f, currentScale * factor);
 
             if (newScale <= 1.02f) {
                 newScale = 1.0f;
+                playLayer->setScale(1.0f);
                 playLayer->setPosition({0.f, 0.f});
                 pauseLayer->setVisible(true);
             } else {
+                // Получаем текущую позицию курсора в координатах окна Cocos2d
+                CCPoint mousePos = getMousePos();
+                // Переводим позицию курсора в локальные координаты слоя до изменения масштаба
+                CCPoint localPoint = playLayer->convertToNodeSpace(mousePos);
+
+                playLayer->setScale(newScale);
+
+                // Вычисляем, куда сместилась эта точка после масштабирования, и компенсируем сдвиг
+                CCPoint newWorldPoint = playLayer->convertToWorldSpace(localPoint);
+                CCPoint diff = mousePos - newWorldPoint;
+                playLayer->setPosition(playLayer->getPosition() + diff);
+
                 pauseLayer->setVisible(false);
             }
 
-            playLayer->setScale(newScale);
             return true;
         }
         return CCMouseDispatcher::dispatchScrollMSG(y, x);
