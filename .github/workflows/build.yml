@@ -16,10 +16,10 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         id: build
         with:
-          target: win
+          platform: win
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: PauseZoom-Windows
-          path: ${{ steps.build.outputs.build-output }}
+          path: build/*.geode
