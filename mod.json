@@ -1,0 +1,11 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091"
+	},
+	"id": "custom.pause-zoom",
+	"name": "Pause Zoom 2.209",
+	"version": "v1.0.0",
+	"developer": "CustomDev",
+	"description": "Приближение камеры в меню паузы колёсиком мыши"
+}
